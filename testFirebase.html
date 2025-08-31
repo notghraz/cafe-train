@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8">
+  <title>تست Firebase</title>
+</head>
+<body>
+  <h1>تست Firebase</h1>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.0.0/firebase-app.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.0.0/firebase-firestore.js";
+
+    // اطلاعات firebaseConfig خودت
+    const firebaseConfig = {
+      apiKey: "AIzaSyB3ayjrLuHt1URKwyz28TwE-FDsbTo0YB4",
+      authDomain: "training-cafe.firebaseapp.com",
+      projectId: "training-cafe",
+      storageBucket: "training-cafe.firebasestorage.app",
+      messagingSenderId: "538698393421",
+      appId: "1:538698393421:web:2b0b308c1d26297275b904",
+      measurementId: "G-EG176NBSFF"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    async function test() {
+      try {
+        const snapshot = await getDocs(collection(db, "products"));
+        console.log("اتصال موفق! تعداد محصولات:", snapshot.size);
+        alert("اتصال Firebase موفق بود! تعداد محصولات: " + snapshot.size);
+      } catch(e) {
+        console.error("خطا در اتصال:", e);
+        alert("خطا در اتصال Firebase! چک کن اطلاعات درست باشه.");
+      }
+    }
+
+    test();
+  </script>
+</body>
+</html>

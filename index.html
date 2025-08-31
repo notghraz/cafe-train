@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>منوی کافه</title>
+<link href="https://cdn.jsdelivr.net/npm/vazirmatn@1.1.0/dist/font-face.css" rel="stylesheet">
+<style>
+  body {
+    font-family: 'Vazirmatn', Tahoma, sans-serif;
+    direction: rtl;
+    background: linear-gradient(-45deg, #2c2f1c, #3b4510, #1f230f, #2f3b1a);
+    background-size: 400% 400%;
+    animation: gradientBG 15s ease infinite;
+    color: #f3f3f3;
+    margin: 0;
+    padding: 20px;
+  }
+
+  @keyframes gradientBG {
+    0% {background-position: 0% 50%;}
+    50% {background-position: 100% 50%;}
+    100% {background-position: 0% 50%;}
+  }
+
+  header {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    text-align: center;
+    margin-bottom: 20px;
+    font-size: 28px;
+    color: #f3f3f3;
+  }
+
+  #adminBtn {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(45deg, #a8c700, #f5e600);
+    color: #1a1f00;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+
+  #adminBtn:hover {
+    transform: scale(1.05);
+  }
+
+  /* دسته‌بندی‌ها */
+  #categories {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .category-btn {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    background: linear-gradient(45deg, #f5e600, #a8c700);
+    color: #1a1f00;
+    font-weight: bold;
+    transition: transform 0.2s;
+  }
+
+  .category-btn:hover {
+    transform: scale(1.05);
+  }
+
+  /* محصولات */
+  #menu {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 20px;
+  }
+
+  .product {
+    background: #3b4510; 
+    padding: 15px;
+    border-radius: 12px;
+    width: 220px;
+    text-align: center;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    border: 2px solid #f5e600;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .product:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.4);
+  }
+
+  .product h2 {
+    margin: 5px 0;
+    font-size: 18px;
+    color: #f3f3f3;
+  }
+
+  .product p.description {
+    font-size: 14px;
+    color: #e0e0b0;
+    margin-bottom: 10px;
+  }
+
+  .price-btn {
+    display: inline-block;
+    padding: 8px 16px;
+    background: linear-gradient(45deg, #f5e600, #a8c700);
+    color: #1a1f00;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: default;
+    transition: transform 0.2s;
+  }
+
+  .price-btn:hover {
+    transform: scale(1.05);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>☕ منوی کافه</h1>
+  <button id="adminBtn">پنل مدیریت</button>
+</header>
+
+<!-- دسته‌بندی‌ها -->
+<div id="categories"></div>
+
+<div id="menu"></div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.0.0/firebase-app.js";
+  import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.0.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyB3ayjrLuHt1URKwyz28TwE-FDsbTo0YB4",
+    authDomain: "training-cafe.firebaseapp.com",
+    projectId: "training-cafe",
+    storageBucket: "training-cafe.firebasestorage.app",
+    messagingSenderId: "538698393421",
+    appId: "1:538698393421:web:2b0b308c1d26297275b904",
+    measurementId: "G-EG176NBSFF"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  const menuDiv = document.getElementById("menu");
+  const categoriesDiv = document.getElementById("categories");
+
+  // نمونه اولیه دسته‌بندی‌ها و محصولات
+  let categoriesData = ["همه"];
+  let productsData = [];
+
+  async function loadCategories() {
+    categoriesDiv.innerHTML = "";
+    try {
+      const snapshot = await getDocs(collection(db, "categories"));
+      categoriesData = ["همه"];
+      snapshot.forEach(doc => categoriesData.push(doc.data().name));
+    } catch(err) {
+      console.error(err);
+    }
+
+    categoriesData.forEach(cat => {
+      const btn = document.createElement("button");
+      btn.textContent = cat;
+      btn.classList.add("category-btn");
+      btn.setAttribute("data-cat", cat);
+      categoriesDiv.appendChild(btn);
+    });
+
+    // فیلتر دسته‌بندی
+    const btns = document.querySelectorAll(".category-btn");
+    btns.forEach(btn => {
+      btn.addEventListener("click", () => showProducts(btn.getAttribute("data-cat")));
+    });
+  }
+
+  async function loadProducts() {
+    menuDiv.innerHTML = "<p>در حال بارگذاری...</p>";
+    try {
+      const snapshot = await getDocs(collection(db, "products"));
+      productsData = [];
+      snapshot.forEach(doc => productsData.push(doc.data()));
+      showProducts("همه");
+    } catch(err) {
+      console.error(err);
+      menuDiv.innerHTML = "<p>خطا در بارگذاری محصولات</p>";
+    }
+  }
+
+  function showProducts(category) {
+    menuDiv.innerHTML = "";
+    const filtered = category === "همه" ? productsData : productsData.filter(p => p.category === category);
+    if(filtered.length === 0){
+      menuDiv.innerHTML = "<p>هیچ محصولی موجود نیست.</p>";
+      return;
+    }
+    filtered.forEach(p => {
+      const div = document.createElement("div");
+      div.classList.add("product");
+      div.innerHTML = `
+        <h2>${p.name}</h2>
+        <p class="description">${p.description || ""}</p>
+        <span class="price-btn">${p.price || ""}</span>
+      `;
+      menuDiv.appendChild(div);
+    });
+  }
+
+  // دکمه پنل مدیریت
+  document.getElementById("adminBtn").addEventListener("click", () => {
+    window.location.href = "login.html";
+  });
+
+  loadCategories();
+  loadProducts();
+
+</script>
+
+</body>
+</html>

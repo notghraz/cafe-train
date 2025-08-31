@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>پنل مدیریت کافه</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn&display=swap" rel="stylesheet">
+<style>
+  body {
+    font-family: 'Vazirmatn', sans-serif;
+    margin: 0;
+    padding: 0;
+    background-color: #1a1f0e;
+    color: #fff;
+  }
+  header {
+    padding: 15px 20px;
+    background: #2c2f1a;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 22px;
+  }
+  header button {
+    padding: 10px 15px;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(45deg,#a8c700,#f5e600);
+    cursor: pointer;
+    font-weight: bold;
+    color: #1a1f00;
+  }
+  main {
+    padding: 20px;
+  }
+  .buttons {
+    margin-bottom: 20px;
+  }
+  .buttons button {
+    margin-right: 10px;
+  }
+  .cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+  .card {
+    background: #2c2f1a;
+    padding: 15px;
+    border-radius: 12px;
+    width: 200px;
+    position: relative;
+  }
+  .card img {
+    width: 100%;
+    height: 120px;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+  .card h3 {
+    margin: 8px 0 5px 0;
+    font-size: 16px;
+  }
+  .card p {
+    margin: 5px 0;
+    font-size: 14px;
+  }
+  .card button {
+    padding: 5px 8px;
+    margin-right: 5px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background: linear-gradient(45deg,#a8c700,#f5e600);
+    color: #1a1f00;
+    font-weight: bold;
+  }
+  .form-popup {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: #2f3b1a;
+    padding: 20px;
+    border-radius: 12px;
+    z-index: 1000;
+    width: 320px;
+  }
+  .form-popup input, .form-popup select, .form-popup textarea {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    border: none;
+  }
+  .form-popup button {
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    background: linear-gradient(45deg,#a8c700,#f5e600);
+    font-weight: bold;
+    color: #1a1f00;
+  }
+  .close-btn {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 18px;
+    color: #f5e600;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>پنل مدیریت کافه</h1>
+  <button id="backToMenu">بازگشت به منو</button>
+</header>
+
+<main>
+  <div class="buttons">
+    <button id="addProductBtn">افزودن محصول</button>
+    <button id="addCategoryBtn">مدیریت دسته‌بندی</button>
+  </div>
+
+  <div class="cards" id="productsContainer"></div>
+</main>
+
+<!-- فرم افزودن/ویرایش محصول -->
+<div class="form-popup" id="productForm">
+  <span class="close-btn" id="closeProductForm">×</span>
+  <h3 id="productFormTitle">افزودن محصول</h3>
+  <input type="text" id="prodName" placeholder="نام محصول">
+  <input type="number" id="prodPrice" placeholder="قیمت" min="0">
+  <textarea id="prodDesc" placeholder="توضیحات"></textarea>
+  <select id="prodCategory"></select>
+  <input type="text" id="prodImage" placeholder="آدرس تصویر">
+  <button id="saveProductBtn">ذخیره محصول</button>
+</div>
+
+<!-- فرم مدیریت دسته‌بندی -->
+<div class="form-popup" id="categoryForm">
+  <span class="close-btn" id="closeCategoryForm">×</span>
+  <h3>مدیریت دسته‌بندی‌ها</h3>
+  <input type="text" id="newCategory" placeholder="دسته‌بندی جدید">
+  <button id="saveCategoryBtn">افزودن دسته‌بندی</button>
+  <div id="categoriesList"></div>
+</div>
+
+<script type="module">
+import { 
+  getAllProducts, addProduct, deleteProduct, updateProduct,
+  getAllCategories, addCategory, deleteCategory
+} from './firebase.js';
+
+// نمایش محصولات
+const productsContainer = document.getElementById("productsContainer");
+async function loadProducts() {
+  productsContainer.innerHTML = "";
+  const products = await getAllProducts();
+  products.forEach(prod => {
+    const card = document.createElement("div");
+    card.classList.add("card");
+    card.innerHTML = `
+      <img src="${prod.imageUrl || 'https://via.placeholder.com/200'}" alt="">
+      <h3>${prod.name}</h3>
+      <p>قیمت: ${prod.price}</p>
+      <p>دسته: ${prod.category}</p>
+      <button class="edit" data-id="${prod.id}">ویرایش</button>
+      <button class="del" data-id="${prod.id}">حذف</button>
+    `;
+    productsContainer.appendChild(card);
+
+    card.querySelector(".del").addEventListener("click", async () => {
+      await deleteProduct(prod.id);
+      loadProducts();
+    });
+
+    card.querySelector(".edit").addEventListener("click", () => {
+      openProductForm(prod);
+    });
+  });
+}
+
+// فرم محصول
+const productForm = document.getElementById("productForm");
+const closeProductFormBtn = document.getElementById("closeProductForm");
+const addProductBtn = document.getElementById("addProductBtn");
+const saveProductBtn = document.getElementById("saveProductBtn");
+const productFormTitle = document.getElementById("productFormTitle");
+
+let editingProductId = null;
+
+addProductBtn.addEventListener("click", async () => {
+  editingProductId = null;
+  productFormTitle.textContent = "افزودن محصول";
+  productForm.style.display = "block";
+  await loadCategoriesOptions();
+  clearProductForm();
+});
+
+closeProductFormBtn.addEventListener("click", () => {
+  productForm.style.display = "none";
+});
+
+async function openProductForm(prod) {
+  editingProductId = prod.id;
+  productFormTitle.textContent = "ویرایش محصول";
+  productForm.style.display = "block";
+  await loadCategoriesOptions();
+  document.getElementById("prodName").value = prod.name;
+  document.getElementById("prodPrice").value = prod.price;
+  document.getElementById("prodDesc").value = prod.description;
+  document.getElementById("prodCategory").value = prod.category;
+  document.getElementById("prodImage").value = prod.imageUrl || "";
+}
+
+function clearProductForm() {
+  document.getElementById("prodName").value = "";
+  document.getElementById("prodPrice").value = "";
+  document.getElementById("prodDesc").value = "";
+  document.getElementById("prodCategory").value = "";
+  document.getElementById("prodImage").value = "";
+}
+
+// ذخیره محصول
+saveProductBtn.addEventListener("click", async () => {
+  const name = document.getElementById("prodName").value;
+  const price = parseFloat(document.getElementById("prodPrice").value);
+  const desc = document.getElementById("prodDesc").value;
+  const category = document.getElementById("prodCategory").value;
+  const imageUrl = document.getElementById("prodImage").value;
+
+  if(!name || !price || !category) return alert("لطفا نام، قیمت و دسته را وارد کنید.");
+
+  if(editingProductId){
+    await updateProduct(editingProductId, { name, price, description: desc, category, imageUrl });
+  } else {
+    await addProduct({ name, price, description: desc, category, imageUrl });
+  }
+
+  productForm.style.display = "none";
+  loadProducts();
+});
+
+// -------------------
+// دسته‌بندی‌ها
+// -------------------
+const categoryForm = document.getElementById("categoryForm");
+const addCategoryBtn = document.getElementById("addCategoryBtn");
+const closeCategoryFormBtn = document.getElementById("closeCategoryForm");
+const saveCategoryBtn = document.getElementById("saveCategoryBtn");
+const categoriesList = document.getElementById("categoriesList");
+
+addCategoryBtn.addEventListener("click", async () => {
+  categoryForm.style.display = "block";
+  await loadCategoriesList();
+});
+
+closeCategoryFormBtn.addEventListener("click", () => {
+  categoryForm.style.display = "none";
+});
+
+async function loadCategoriesOptions(){
+  const select = document.getElementById("prodCategory");
+  select.innerHTML = "";
+  const categories = await getAllCategories();
+  categories.forEach(cat => {
+    const option = document.createElement("option");
+    option.value = cat.name;
+    option.textContent = cat.name;
+    select.appendChild(option);
+  });
+}
+
+async function loadCategoriesList(){
+  categoriesList.innerHTML = "";
+  const categories = await getAllCategories();
+  categories.forEach(cat => {
+    const div = document.createElement("div");
+    div.textContent = cat.name;
+    const delBtn = document.createElement("button");
+    delBtn.textContent = "حذف";
+    delBtn.addEventListener("click", async () => {
+      await deleteCategory(cat.id);
+      loadCategoriesList();
+      await loadCategoriesOptions();
+    });
+    div.appendChild(delBtn);
+    categoriesList.appendChild(div);
+  });
+}
+
+saveCategoryBtn.addEventListener("click", async () => {
+  const newCat = document.getElementById("newCategory").value.trim();
+  if(!newCat) return;
+  await addCategory(newCat);
+  document.getElementById("newCategory").value = "";
+  await loadCategoriesList();
+  await loadCategoriesOptions();
+});
+
+// بازگشت به منو
+document.getElementById("backToMenu").addEventListener("click", () => {
+  window.location.href = "index.html";
+});
+
+// لود اولیه محصولات
+loadProducts();
+
+</script>
+</body>
+</html>
